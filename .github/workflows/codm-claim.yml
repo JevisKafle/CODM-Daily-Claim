@@ -10,7 +10,7 @@ permissions:
 
 env:
   USERNAME: "6900541520345759745"   # your codm id/username
-  REGION: "np"             # auto mostly works. if it doesn't then manually try entering your region
+  REGION: "auto"             # auto mostly works. if it doesn't then manually try entering your region
 
 jobs:
   claim:
