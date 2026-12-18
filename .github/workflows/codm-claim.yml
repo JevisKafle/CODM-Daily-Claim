@@ -2,7 +2,7 @@ name: CODM Daily Claim
 
 on:
   schedule:
-    - cron: "15 7 * * *"   # Daily at 1:00 PM Nepal time
+    - cron: "15 19 * * *"  # Daily at 1:00 AM Nepal time
   workflow_dispatch:      
 
 permissions:
