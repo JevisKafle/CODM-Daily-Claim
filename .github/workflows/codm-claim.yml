@@ -2,21 +2,23 @@ name: CODM Daily Claim
 
 on:
   schedule:
-    - cron: "15 19 * * *"  # Daily at 1:00 AM Nepal time
-  workflow_dispatch:      
+    - cron: "15 0 * * *"  # Daily at 12:15 AM UTC
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 env:
-  USERNAME: "6900541520345759745"   # your codm id/username
-  REGION: "auto"             # auto mostly works. if it doesn't then manually try entering your region
+  USERNAME: "6900541520345759745"
+  REGION: "auto"
 
 jobs:
   claim:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v7
+
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -25,25 +27,50 @@ jobs:
         id: claim
         run: |
           args="--json"
+
           if [ "${REGION}" != "auto" ]; then
             args="${args} --region ${REGION}"
           fi
+
           mkdir -p output
-          ts="$(date +%Y-%m-%d)"
+
+          # Use Nepal date for output filenames
+          ts="$(TZ=Asia/Kathmandu date +%Y-%m-%d)"
+
+          echo "================================"
+          echo "CODM Daily Claim"
+          echo "UTC time: $(date -u)"
+          echo "Nepal time: $(TZ=Asia/Kathmandu date)"
+          echo "================================"
+
           set +e
-          python3 codm_claim.py "${USERNAME}" ${args} > "output/claim-${ts}.json" 2> "output/claim-${ts}.log"
+          python3 codm_claim.py "${USERNAME}" ${args} \
+            > "output/claim-${ts}.json" \
+            2> "output/claim-${ts}.log"
+
           rc=$?
           set -e
+
           echo "claim_exit_code=${rc}" >> "${GITHUB_OUTPUT}"
+
+          echo "Python exit code: ${rc}"
+          echo "Claim response:"
           cat "output/claim-${ts}.json"
-          [ "${rc}" -ne 3 ]
+
+          if [ "${rc}" -ne 0 ]; then
+            echo "::error::CODM claim failed with exit code ${rc}"
+            exit 1
+          fi
 
       - name: Commit output
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add output
+
           git diff --cached --quiet || {
-            git commit -m "chore(codm): claim results $(date +%Y-%m-%d)"
+            git commit -m "chore(codm): claim results $(TZ=Asia/Kathmandu date +%Y-%m-%d)"
             git push
           }
